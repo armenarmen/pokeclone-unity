@@ -378,14 +378,42 @@ GET /api/captured_animals
       "special_attack": 14,
       "special_defense": 14,
       "speed": 22,
+      "display_name": "Sparky",
       "animal": {
         "id": 1,
         "name": "Pigeon",
+        "latin_name": "Columba livia",
+        "description": "Common city bird",
         "species_type": "flying",
-        "rarity": "common"
+        "secondary_type": null,
+        "rarity": "common",
+        "base_experience": 50,
+        "height": 3,
+        "weight": 30,
+        "is_default": false,
+        "hp_base": 40,
+        "attack_base": 45,
+        "defense_base": 40,
+        "special_attack_base": 35,
+        "special_defense_base": 35,
+        "speed_base": 56
       },
-      "capture_id": 1,
-      "captured_at": "2025-01-27T10:30:00Z"
+      "user": {
+        "id": 1,
+        "email": "user@example.com"
+      },
+      "capture": {
+        "id": 1,
+        "title": "Park Adventure",
+        "description": "Found this creature!",
+        "captured_at": "2025-01-27T10:30:00Z",
+        "photo_url": "http://localhost:3000/rails/active_storage/blobs/...",
+        "photo_metadata": {
+          "filename": "pigeon.jpg",
+          "content_type": "image/jpeg",
+          "byte_size": 102400
+        }
+      }
     }
   ],
   "total": 10,
@@ -417,9 +445,42 @@ GET /api/captured_animals/:id
   "special_attack": 14,
   "special_defense": 14,
   "speed": 22,
-  "animal": { ... },
-  "capture_id": 1,
-  "captured_at": "2025-01-27T10:30:00Z"
+  "display_name": "Sparky",
+  "animal": {
+    "id": 1,
+    "name": "Pigeon",
+    "latin_name": "Columba livia",
+    "description": "Common city bird",
+    "species_type": "flying",
+    "secondary_type": null,
+    "rarity": "common",
+    "base_experience": 50,
+    "height": 3,
+    "weight": 30,
+    "is_default": false,
+    "hp_base": 40,
+    "attack_base": 45,
+    "defense_base": 40,
+    "special_attack_base": 35,
+    "special_defense_base": 35,
+    "speed_base": 56
+  },
+  "user": {
+    "id": 1,
+    "email": "user@example.com"
+  },
+  "capture": {
+    "id": 1,
+    "title": "Park Adventure",
+    "description": "Found this creature!",
+    "captured_at": "2025-01-27T10:30:00Z",
+    "photo_url": "http://localhost:3000/rails/active_storage/blobs/...",
+    "photo_metadata": {
+      "filename": "pigeon.jpg",
+      "content_type": "image/jpeg",
+      "byte_size": 102400
+    }
+  }
 }
 ```
 
@@ -687,9 +748,10 @@ public class CapturedAnimal
     public int special_attack;
     public int special_defense;
     public int speed;
+    public string display_name;
     public Animal animal;
-    public int capture_id;
-    public string captured_at;
+    public User user;
+    public Capture capture;
 }
 
 [System.Serializable]
@@ -697,8 +759,47 @@ public class Animal
 {
     public int id;
     public string name;
+    public string latin_name;
+    public string description;
     public string species_type;
+    public string secondary_type;
     public string rarity;
+    public int base_experience;
+    public float height;
+    public float weight;
+    public bool is_default;
+    public int hp_base;
+    public int attack_base;
+    public int defense_base;
+    public int special_attack_base;
+    public int special_defense_base;
+    public int speed_base;
+}
+
+[System.Serializable]
+public class User
+{
+    public int id;
+    public string email;
+}
+
+[System.Serializable]
+public class Capture
+{
+    public int id;
+    public string title;
+    public string description;
+    public string captured_at;
+    public string photo_url;
+    public PhotoMetadata photo_metadata;
+}
+
+[System.Serializable]
+public class PhotoMetadata
+{
+    public string filename;
+    public string content_type;
+    public int byte_size;
 }
 
 public IEnumerator GetCapturedAnimals(System.Action<CapturedAnimalsResponse> callback)
@@ -935,9 +1036,11 @@ curl -X GET http://localhost:3000/api/captured_animals \
 
 ## Notes
 
-- The API automatically processes uploaded photos using AI vision (OpenAI) to identify animals
+- The API automatically processes uploaded photos using AI vision (OpenAI) to identify creatures
 - Processing happens asynchronously via background jobs
-- Real animals are identified by scientific name, fictional creatures are generated
+- Real animals are identified by scientific name with accurate data
+- Humans in photos are playfully identified as fantasy creatures (e.g., "Corporate Wizard", "Forest Elf", "Tech Wizard")
+- Fantasy creatures receive made-up Latin names (e.g., "Homo magicus", "Trollius montanus")
 - Shiny variants have a 1/4096 chance of appearing
 - Stats are calculated based on level and base stats from the Animal model
 - The debug interface is available at `/debug` in development mode only
