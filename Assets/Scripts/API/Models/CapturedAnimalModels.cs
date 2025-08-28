@@ -29,6 +29,7 @@ namespace PokeClone.API.Models
         public AnimalBase animal;
         public int capture_id;
         public string captured_at;
+        public CaptureInfo capture;
 
         public string DisplayName => !string.IsNullOrEmpty(nickname) ? nickname : animal?.name;
         
@@ -69,5 +70,16 @@ namespace PokeClone.API.Models
     {
         public string nickname;
         public int? hp_current;
+    }
+
+    [Serializable]
+    public class CaptureInfo
+    {
+        public int id;
+        public string title;
+        public string description;
+        public string captured_at;
+        public string photo_url;
+        public PhotoMetadata photo_metadata;
     }
 }

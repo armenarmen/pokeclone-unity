@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Networking;
 using TMPro;
 using PokeClone.Core;
 using PokeClone.API.Services;
@@ -198,12 +199,29 @@ namespace PokeClone.UI
             vlg.childForceExpandHeight = false;
             vlg.childForceExpandWidth = true;
             
-            // Create image placeholder
+            // Create image placeholder with aspect ratio
             GameObject imageObj = new GameObject("Image");
             imageObj.transform.SetParent(content.transform, false);
             RawImage img = imageObj.AddComponent<RawImage>();
+            AspectRatioFitter aspectFitter = imageObj.AddComponent<AspectRatioFitter>();
+            aspectFitter.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth;
+            aspectFitter.aspectRatio = 1.0f;
             LayoutElement imgLayout = imageObj.AddComponent<LayoutElement>();
             imgLayout.preferredHeight = 120;
+            
+            // Add loading indicator
+            GameObject loadingText = new GameObject("LoadingText");
+            loadingText.transform.SetParent(imageObj.transform, false);
+            TMP_Text loading = loadingText.AddComponent<TextMeshProUGUI>();
+            loading.text = "Loading...";
+            loading.fontSize = 10;
+            loading.color = new Color(1, 1, 1, 0.7f);
+            loading.alignment = TextAlignmentOptions.Center;
+            RectTransform loadingRect = loading.GetComponent<RectTransform>();
+            loadingRect.anchorMin = Vector2.zero;
+            loadingRect.anchorMax = Vector2.one;
+            loadingRect.offsetMin = Vector2.zero;
+            loadingRect.offsetMax = Vector2.zero;
             
             // Create name text
             GameObject nameObj = new GameObject("NameText");
@@ -259,6 +277,7 @@ namespace PokeClone.UI
             TMP_Text levelText = card.transform.Find("Content/LevelText")?.GetComponent<TMP_Text>();
             TMP_Text rarityText = card.transform.Find("Content/RarityText")?.GetComponent<TMP_Text>();
             RectTransform hpFill = card.transform.Find("Content/HPBar/Fill")?.GetComponent<RectTransform>();
+            RawImage photoImage = card.transform.Find("Content/Image")?.GetComponent<RawImage>();
             
             // Set data
             if (nameText != null)
@@ -267,6 +286,16 @@ namespace PokeClone.UI
                 if (animal.is_shiny)
                     displayName = "✨ " + displayName;
                 nameText.text = displayName;
+            }
+            
+            // Add shiny effect to image border if shiny
+            if (animal.is_shiny && card != null)
+            {
+                Image cardBg = card.GetComponent<Image>();
+                if (cardBg != null)
+                {
+                    cardBg.color = new Color(1f, 0.95f, 0.7f, 1f);
+                }
             }
             
             if (levelText != null)
@@ -312,12 +341,99 @@ namespace PokeClone.UI
                 }
             }
             
+            // Load photo if available
+            if (photoImage != null && animal.capture != null && !string.IsNullOrEmpty(animal.capture.photo_url))
+            {
+                StartCoroutine(LoadPhoto(animal.capture.photo_url, photoImage));
+            }
+            else if (photoImage != null)
+            {
+                // Set placeholder color based on type
+                Texture2D placeholder = new Texture2D(1, 1);
+                Color typeColor = GetTypeColor(animal.animal.species_type);
+                placeholder.SetPixel(0, 0, typeColor);
+                placeholder.Apply();
+                photoImage.texture = placeholder;
+            }
+            
             // Add click handler
             Button btn = card.GetComponent<Button>();
             if (btn != null)
             {
                 btn.onClick.RemoveAllListeners();
                 btn.onClick.AddListener(() => OnAnimalCardClicked(animal));
+            }
+        }
+        
+        private IEnumerator LoadPhoto(string photoUrl, RawImage targetImage)
+        {
+            // Hide loading text once image loads
+            TMP_Text loadingText = targetImage.transform.Find("LoadingText")?.GetComponent<TMP_Text>();
+            
+            using (UnityWebRequest request = UnityWebRequestTexture.GetTexture(photoUrl))
+            {
+                yield return request.SendWebRequest();
+                
+                if (request.result == UnityWebRequest.Result.Success)
+                {
+                    Texture2D texture = ((DownloadHandlerTexture)request.downloadHandler).texture;
+                    if (targetImage != null)
+                    {
+                        targetImage.texture = texture;
+                        targetImage.color = Color.white;
+                        
+                        // Update aspect ratio based on actual image
+                        AspectRatioFitter aspectFitter = targetImage.GetComponent<AspectRatioFitter>();
+                        if (aspectFitter != null && texture != null)
+                        {
+                            aspectFitter.aspectRatio = (float)texture.width / texture.height;
+                        }
+                    }
+                    
+                    // Hide loading text
+                    if (loadingText != null)
+                        loadingText.gameObject.SetActive(false);
+                }
+                else
+                {
+                    Debug.LogWarning($"Failed to load photo from {photoUrl}: {request.error}");
+                    
+                    // Show error in loading text
+                    if (loadingText != null)
+                    {
+                        loadingText.text = "Failed";
+                        loadingText.color = new Color(1, 0.5f, 0.5f, 0.7f);
+                    }
+                }
+            }
+        }
+        
+        private Color GetTypeColor(string type)
+        {
+            if (string.IsNullOrEmpty(type))
+                return Color.gray;
+                
+            switch (type.ToLower())
+            {
+                case "fire": return new Color(0.94f, 0.5f, 0.19f);
+                case "water": return new Color(0.39f, 0.56f, 0.94f);
+                case "grass": return new Color(0.48f, 0.78f, 0.3f);
+                case "electric": return new Color(0.97f, 0.82f, 0.17f);
+                case "psychic": return new Color(0.98f, 0.35f, 0.53f);
+                case "ice": return new Color(0.59f, 0.85f, 0.84f);
+                case "dragon": return new Color(0.44f, 0.21f, 0.99f);
+                case "dark": return new Color(0.44f, 0.34f, 0.27f);
+                case "fairy": return new Color(0.84f, 0.52f, 0.68f);
+                case "normal": return new Color(0.66f, 0.65f, 0.48f);
+                case "fighting": return new Color(0.76f, 0.18f, 0.16f);
+                case "flying": return new Color(0.66f, 0.56f, 0.95f);
+                case "poison": return new Color(0.64f, 0.24f, 0.63f);
+                case "ground": return new Color(0.89f, 0.75f, 0.4f);
+                case "rock": return new Color(0.72f, 0.63f, 0.21f);
+                case "bug": return new Color(0.66f, 0.72f, 0.13f);
+                case "ghost": return new Color(0.44f, 0.35f, 0.6f);
+                case "steel": return new Color(0.72f, 0.72f, 0.81f);
+                default: return Color.gray;
             }
         }
 
@@ -342,6 +458,17 @@ namespace PokeClone.UI
             Debug.Log($"Nature: {animal.nature}");
             if (animal.is_shiny)
                 Debug.Log("⭐ SHINY ⭐");
+            
+            // Show photo info for debugging
+            if (animal.capture != null && !string.IsNullOrEmpty(animal.capture.photo_url))
+            {
+                Debug.Log($"Photo URL: {animal.capture.photo_url}");
+                Debug.Log($"Photo Title: {animal.capture.title}");
+            }
+            else
+            {
+                Debug.Log("No photo available for this animal");
+            }
         }
 
         private void SortAnimals()
