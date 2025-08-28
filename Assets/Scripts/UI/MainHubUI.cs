@@ -101,9 +101,8 @@ namespace PokeClone.UI
 
         private void LoadCameraScene()
         {
-            // For now, just log since we haven't created the camera scene yet
-            Debug.Log("Would load CameraCaptureScene here");
-            // SceneNavigator.Instance.LoadCameraCapture();
+            Debug.Log("Loading CameraCaptureScene");
+            SceneNavigator.Instance.LoadCameraCapture();
         }
 
         private void OnCollectionClicked()
