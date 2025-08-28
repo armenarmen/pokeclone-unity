@@ -536,6 +536,255 @@ namespace PokeClone.Editor
             Debug.Log("Signup Scene created successfully! Saved to Assets/Scenes/SignupScene.unity");
         }
 
+        [MenuItem("PokeClone/Quick Setup/Create Collection Scene")]
+        public static void CreateCollectionScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            scene.name = "CollectionScene";
+            
+            // Create Canvas
+            GameObject canvasObj = new GameObject("Canvas");
+            Canvas canvas = canvasObj.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            canvasObj.AddComponent<GraphicRaycaster>();
+
+            // Create EventSystem
+            GameObject eventSystemObj = new GameObject("EventSystem");
+            eventSystemObj.AddComponent<UnityEngine.EventSystems.EventSystem>();
+            eventSystemObj.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+
+            // Create Collection Manager
+            GameObject managerObj = new GameObject("CollectionManager");
+            managerObj.AddComponent<UI.CollectionUI>();
+
+            // Create Header
+            GameObject header = new GameObject("Header");
+            header.transform.SetParent(canvas.transform, false);
+            RectTransform headerRect = header.AddComponent<RectTransform>();
+            headerRect.anchorMin = new Vector2(0, 0.9f);
+            headerRect.anchorMax = new Vector2(1, 1);
+            headerRect.offsetMin = Vector2.zero;
+            headerRect.offsetMax = Vector2.zero;
+            Image headerBg = header.AddComponent<Image>();
+            headerBg.color = new Color(0.2f, 0.3f, 0.4f, 1f);
+
+            // Title text
+            GameObject titleObj = new GameObject("TitleText");
+            titleObj.transform.SetParent(header.transform, false);
+            TextMeshProUGUI titleText = titleObj.AddComponent<TextMeshProUGUI>();
+            titleText.text = "My Collection";
+            titleText.fontSize = 32;
+            titleText.fontStyle = FontStyles.Bold;
+            titleText.color = Color.white;
+            titleText.alignment = TextAlignmentOptions.Center;
+            RectTransform titleRect = titleObj.GetComponent<RectTransform>();
+            titleRect.anchorMin = new Vector2(0.2f, 0);
+            titleRect.anchorMax = new Vector2(0.8f, 1);
+            titleRect.offsetMin = Vector2.zero;
+            titleRect.offsetMax = Vector2.zero;
+
+            // Stats text
+            GameObject statsObj = new GameObject("StatsText");
+            statsObj.transform.SetParent(header.transform, false);
+            TextMeshProUGUI statsText = statsObj.AddComponent<TextMeshProUGUI>();
+            statsText.text = "Total: 0 | Shiny: 0";
+            statsText.fontSize = 18;
+            statsText.color = Color.white;
+            statsText.alignment = TextAlignmentOptions.MidlineRight;
+            RectTransform statsRect = statsObj.GetComponent<RectTransform>();
+            statsRect.anchorMin = new Vector2(0.7f, 0);
+            statsRect.anchorMax = new Vector2(0.95f, 1);
+            statsRect.offsetMin = Vector2.zero;
+            statsRect.offsetMax = Vector2.zero;
+
+            // Back button
+            GameObject backBtn = CreateButton("BackButton", header.transform,
+                new Vector2(0.02f, 0.2f), new Vector2(0.15f, 0.8f), "< Back");
+
+            // Refresh button
+            GameObject refreshBtn = CreateButton("RefreshButton", header.transform,
+                new Vector2(0.85f, 0.2f), new Vector2(0.98f, 0.8f), "↻");
+
+            // Create Filter Bar
+            GameObject filterBar = new GameObject("FilterBar");
+            filterBar.transform.SetParent(canvas.transform, false);
+            RectTransform filterRect = filterBar.AddComponent<RectTransform>();
+            filterRect.anchorMin = new Vector2(0, 0.82f);
+            filterRect.anchorMax = new Vector2(1, 0.9f);
+            filterRect.offsetMin = Vector2.zero;
+            filterRect.offsetMax = Vector2.zero;
+            Image filterBg = filterBar.AddComponent<Image>();
+            filterBg.color = new Color(0.9f, 0.9f, 0.9f, 1f);
+
+            // Shiny only toggle
+            GameObject shinyToggle = new GameObject("ShinyOnlyToggle");
+            shinyToggle.transform.SetParent(filterBar.transform, false);
+            Toggle toggle = shinyToggle.AddComponent<Toggle>();
+            RectTransform toggleRect = shinyToggle.GetComponent<RectTransform>();
+            toggleRect.anchorMin = new Vector2(0.05f, 0.2f);
+            toggleRect.anchorMax = new Vector2(0.25f, 0.8f);
+            toggleRect.offsetMin = Vector2.zero;
+            toggleRect.offsetMax = Vector2.zero;
+
+            // Toggle background
+            GameObject toggleBg = new GameObject("Background");
+            toggleBg.transform.SetParent(shinyToggle.transform, false);
+            Image toggleBgImg = toggleBg.AddComponent<Image>();
+            toggleBgImg.color = Color.white;
+            RectTransform toggleBgRect = toggleBg.GetComponent<RectTransform>();
+            toggleBgRect.anchorMin = new Vector2(0, 0);
+            toggleBgRect.anchorMax = new Vector2(0, 1);
+            toggleBgRect.sizeDelta = new Vector2(30, 30);
+            toggleBgRect.anchoredPosition = new Vector2(15, 0);
+
+            // Toggle checkmark
+            GameObject checkmark = new GameObject("Checkmark");
+            checkmark.transform.SetParent(toggleBg.transform, false);
+            Image checkImg = checkmark.AddComponent<Image>();
+            checkImg.color = Color.green;
+            RectTransform checkRect = checkmark.GetComponent<RectTransform>();
+            checkRect.anchorMin = new Vector2(0.2f, 0.2f);
+            checkRect.anchorMax = new Vector2(0.8f, 0.8f);
+            checkRect.offsetMin = Vector2.zero;
+            checkRect.offsetMax = Vector2.zero;
+
+            toggle.targetGraphic = toggleBgImg;
+            toggle.graphic = checkImg;
+
+            // Toggle label
+            GameObject toggleLabel = new GameObject("Label");
+            toggleLabel.transform.SetParent(shinyToggle.transform, false);
+            TextMeshProUGUI toggleText = toggleLabel.AddComponent<TextMeshProUGUI>();
+            toggleText.text = "✨ Shiny Only";
+            toggleText.fontSize = 16;
+            toggleText.color = Color.black;
+            RectTransform labelRect = toggleLabel.GetComponent<RectTransform>();
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = new Vector2(50, 0);
+            labelRect.offsetMax = Vector2.zero;
+
+            // Sort dropdown
+            GameObject sortDropdown = new GameObject("SortDropdown");
+            sortDropdown.transform.SetParent(filterBar.transform, false);
+            TMP_Dropdown dropdown = sortDropdown.AddComponent<TMP_Dropdown>();
+            Image dropdownBg = sortDropdown.AddComponent<Image>();
+            dropdownBg.color = Color.white;
+            RectTransform dropdownRect = sortDropdown.GetComponent<RectTransform>();
+            dropdownRect.anchorMin = new Vector2(0.7f, 0.2f);
+            dropdownRect.anchorMax = new Vector2(0.95f, 0.8f);
+            dropdownRect.offsetMin = Vector2.zero;
+            dropdownRect.offsetMax = Vector2.zero;
+
+            // Create ScrollView
+            GameObject scrollView = new GameObject("ScrollView");
+            scrollView.transform.SetParent(canvas.transform, false);
+            ScrollRect scroll = scrollView.AddComponent<ScrollRect>();
+            Image scrollBg = scrollView.AddComponent<Image>();
+            scrollBg.color = new Color(0.95f, 0.95f, 0.95f, 0.5f);
+            RectTransform scrollRect = scrollView.GetComponent<RectTransform>();
+            scrollRect.anchorMin = new Vector2(0.02f, 0.02f);
+            scrollRect.anchorMax = new Vector2(0.98f, 0.82f);
+            scrollRect.offsetMin = Vector2.zero;
+            scrollRect.offsetMax = Vector2.zero;
+
+            // Create viewport
+            GameObject viewport = new GameObject("Viewport");
+            viewport.transform.SetParent(scrollView.transform, false);
+            RectTransform viewportRect = viewport.AddComponent<RectTransform>();
+            viewportRect.anchorMin = Vector2.zero;
+            viewportRect.anchorMax = Vector2.one;
+            viewportRect.offsetMin = Vector2.zero;
+            viewportRect.offsetMax = Vector2.zero;
+            viewport.AddComponent<Mask>();
+            viewport.AddComponent<Image>().color = new Color(1, 1, 1, 0.01f);
+
+            // Create content with Grid Layout
+            GameObject content = new GameObject("GridContainer");
+            content.transform.SetParent(viewport.transform, false);
+            RectTransform contentRect = content.AddComponent<RectTransform>();
+            contentRect.anchorMin = new Vector2(0, 1);
+            contentRect.anchorMax = new Vector2(1, 1);
+            contentRect.pivot = new Vector2(0.5f, 1);
+            contentRect.anchoredPosition = Vector2.zero;
+            
+            GridLayoutGroup grid = content.AddComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(200, 250);
+            grid.spacing = new Vector2(20, 20);
+            grid.padding = new RectOffset(20, 20, 20, 20);
+            grid.childAlignment = TextAnchor.UpperCenter;
+            grid.constraint = GridLayoutGroup.Constraint.Flexible;
+            
+            ContentSizeFitter fitter = content.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            // Configure ScrollRect
+            scroll.content = contentRect;
+            scroll.viewport = viewportRect;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.scrollSensitivity = 20;
+
+            // Create Loading Panel
+            GameObject loadingPanel = new GameObject("LoadingPanel");
+            loadingPanel.transform.SetParent(canvas.transform, false);
+            RectTransform loadingRect = loadingPanel.AddComponent<RectTransform>();
+            loadingRect.anchorMin = Vector2.zero;
+            loadingRect.anchorMax = Vector2.one;
+            loadingRect.offsetMin = Vector2.zero;
+            loadingRect.offsetMax = Vector2.zero;
+            Image loadingBg = loadingPanel.AddComponent<Image>();
+            loadingBg.color = new Color(0, 0, 0, 0.8f);
+            
+            GameObject loadingText = new GameObject("LoadingText");
+            loadingText.transform.SetParent(loadingPanel.transform, false);
+            TextMeshProUGUI loading = loadingText.AddComponent<TextMeshProUGUI>();
+            loading.text = "Loading Collection...";
+            loading.fontSize = 24;
+            loading.color = Color.white;
+            loading.alignment = TextAlignmentOptions.Center;
+            RectTransform loadingTextRect = loadingText.GetComponent<RectTransform>();
+            loadingTextRect.anchorMin = new Vector2(0.3f, 0.45f);
+            loadingTextRect.anchorMax = new Vector2(0.7f, 0.55f);
+            loadingTextRect.offsetMin = Vector2.zero;
+            loadingTextRect.offsetMax = Vector2.zero;
+            
+            loadingPanel.SetActive(false);
+
+            // Create Empty State Panel
+            GameObject emptyPanel = new GameObject("EmptyStatePanel");
+            emptyPanel.transform.SetParent(canvas.transform, false);
+            RectTransform emptyRect = emptyPanel.AddComponent<RectTransform>();
+            emptyRect.anchorMin = new Vector2(0.3f, 0.3f);
+            emptyRect.anchorMax = new Vector2(0.7f, 0.6f);
+            emptyRect.offsetMin = Vector2.zero;
+            emptyRect.offsetMax = Vector2.zero;
+            
+            GameObject emptyText = new GameObject("EmptyText");
+            emptyText.transform.SetParent(emptyPanel.transform, false);
+            TextMeshProUGUI empty = emptyText.AddComponent<TextMeshProUGUI>();
+            empty.text = "No animals captured yet!\n\nTap the Camera button in the Main Hub to capture your first animal!";
+            empty.fontSize = 20;
+            empty.color = new Color(0.5f, 0.5f, 0.5f, 1f);
+            empty.alignment = TextAlignmentOptions.Center;
+            RectTransform emptyTextRect = emptyText.GetComponent<RectTransform>();
+            emptyTextRect.anchorMin = Vector2.zero;
+            emptyTextRect.anchorMax = Vector2.one;
+            emptyTextRect.offsetMin = Vector2.zero;
+            emptyTextRect.offsetMax = Vector2.zero;
+            
+            emptyPanel.SetActive(false);
+
+            // Save the scene
+            EditorSceneManager.SaveScene(scene, "Assets/Scenes/CollectionScene.unity");
+            
+            Debug.Log("Collection Scene created successfully! Saved to Assets/Scenes/CollectionScene.unity");
+        }
+
         [MenuItem("PokeClone/Quick Setup/Create Main Hub Scene")]
         public static void CreateMainHubScene()
         {

@@ -107,30 +107,8 @@ namespace PokeClone.UI
 
         private void OnCollectionClicked()
         {
-            Debug.Log("Collection button clicked - Loading collection...");
-            
-            // Fetch user's captured animals
-            CapturedAnimalService.Instance.GetAllCapturedAnimals((success, animals, total, shinyCount) =>
-            {
-                if (success)
-                {
-                    Debug.Log($"You have {total} captured animals ({shinyCount} shiny!)");
-                    if (animals != null && animals.Length > 0)
-                    {
-                        foreach (var animal in animals)
-                        {
-                            Debug.Log($"- {animal.DisplayName} (Level {animal.level}, {animal.animal.rarity})");
-                        }
-                    }
-                }
-                else
-                {
-                    Debug.Log("Failed to load collection - Are you connected to the API?");
-                }
-            });
-            
-            // Would navigate to collection scene
-            // SceneNavigator.Instance.LoadCollection();
+            Debug.Log("Collection button clicked - Loading collection scene...");
+            SceneNavigator.Instance.LoadCollection();
         }
 
         private void OnPokedexClicked()

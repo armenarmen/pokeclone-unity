@@ -55,7 +55,8 @@ POST /api/signup
   "message": "Signed up successfully.",
   "user": {
     "id": 1,
-    "email": "user@example.com"
+    "email": "user@example.com",
+    "created_at": "2025-01-27T10:30:00Z"
   }
 }
 ```
@@ -84,7 +85,8 @@ POST /api/login
   "message": "Logged in successfully.",
   "user": {
     "id": 1,
-    "email": "user@example.com"
+    "email": "user@example.com",
+    "created_at": "2025-01-27T10:30:00Z"
   }
 }
 ```
