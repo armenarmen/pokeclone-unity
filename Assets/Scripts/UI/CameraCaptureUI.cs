@@ -65,6 +65,37 @@ namespace PokeClone.UI
             if (loadingPanel == null)
                 loadingPanel = GameObject.Find("LoadingPanel");
             
+            // Debug log to see what we found
+            Debug.Log($"FindUIElements - cameraPanel: {cameraPanel != null}, previewPanel: {previewPanel != null}, loadingPanel: {loadingPanel != null}");
+            
+            // Try to re-find PreviewPanel after it's been null
+            if (previewPanel == null)
+            {
+                // Try to find in all root objects
+                foreach (GameObject obj in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
+                {
+                    Transform found = obj.transform.Find("PreviewPanel");
+                    if (found != null)
+                    {
+                        previewPanel = found.gameObject;
+                        Debug.Log($"Found PreviewPanel as child of {obj.name}");
+                        break;
+                    }
+                    
+                    // Check if it's under Canvas
+                    if (obj.name == "Canvas")
+                    {
+                        found = obj.transform.Find("PreviewPanel");
+                        if (found != null)
+                        {
+                            previewPanel = found.gameObject;
+                            Debug.Log("Found PreviewPanel under Canvas");
+                            break;
+                        }
+                    }
+                }
+            }
+            
             if (captureButton == null)
                 captureButton = GameObject.Find("CaptureButton")?.GetComponent<Button>();
             if (switchCameraButton == null)
@@ -72,16 +103,61 @@ namespace PokeClone.UI
             if (backButton == null)
                 backButton = GameObject.Find("BackButton")?.GetComponent<Button>();
             if (uploadButton == null)
+            {
                 uploadButton = GameObject.Find("UploadButton")?.GetComponent<Button>();
+                if (uploadButton == null && previewPanel != null)
+                {
+                    Transform found = previewPanel.transform.Find("UploadButton");
+                    if (found != null)
+                        uploadButton = found.GetComponent<Button>();
+                }
+            }
             if (retakeButton == null)
+            {
                 retakeButton = GameObject.Find("RetakeButton")?.GetComponent<Button>();
+                if (retakeButton == null && previewPanel != null)
+                {
+                    Transform found = previewPanel.transform.Find("RetakeButton");
+                    if (found != null)
+                        retakeButton = found.GetComponent<Button>();
+                }
+            }
             
             if (previewImage == null)
+            {
                 previewImage = GameObject.Find("PreviewImage")?.GetComponent<RawImage>();
+                
+                // If still not found, try to find it under PreviewPanel
+                if (previewImage == null && previewPanel != null)
+                {
+                    Transform previewImageTransform = previewPanel.transform.Find("PreviewImage");
+                    if (previewImageTransform != null)
+                    {
+                        previewImage = previewImageTransform.GetComponent<RawImage>();
+                        Debug.Log("Found PreviewImage under PreviewPanel");
+                    }
+                }
+            }
             if (titleInput == null)
+            {
                 titleInput = GameObject.Find("TitleInput")?.GetComponent<TMP_InputField>();
+                if (titleInput == null && previewPanel != null)
+                {
+                    Transform found = previewPanel.transform.Find("TitleInput");
+                    if (found != null)
+                        titleInput = found.GetComponent<TMP_InputField>();
+                }
+            }
             if (descriptionInput == null)
+            {
                 descriptionInput = GameObject.Find("DescriptionInput")?.GetComponent<TMP_InputField>();
+                if (descriptionInput == null && previewPanel != null)
+                {
+                    Transform found = previewPanel.transform.Find("DescriptionInput");
+                    if (found != null)
+                        descriptionInput = found.GetComponent<TMP_InputField>();
+                }
+            }
             
             if (statusText == null)
                 statusText = GameObject.Find("StatusText")?.GetComponent<TMP_Text>();
@@ -165,23 +241,29 @@ namespace PokeClone.UI
         {
             if (isProcessing) return;
             
+            Debug.Log("Capture button clicked");
+            
             if (webCamTexture == null || !webCamTexture.isPlaying)
             {
                 ShowError("Camera not ready");
                 return;
             }
             
+            Debug.Log($"Capturing photo from camera: {webCamTexture.width}x{webCamTexture.height}");
+            
             // Capture the photo
             capturedPhoto = new Texture2D(webCamTexture.width, webCamTexture.height);
             capturedPhoto.SetPixels(webCamTexture.GetPixels());
             
             // Flip if front camera (mirror effect)
-            if (devices[currentCameraIndex].isFrontFacing)
+            if (devices.Length > 0 && currentCameraIndex < devices.Length && devices[currentCameraIndex].isFrontFacing)
             {
                 FlipTexture(capturedPhoto);
             }
             
             capturedPhoto.Apply();
+            
+            Debug.Log("Photo captured, showing preview");
             
             // Show preview
             ShowPreview();
@@ -207,15 +289,28 @@ namespace PokeClone.UI
 
         private void ShowPreview()
         {
+            Debug.Log($"ShowPreview - cameraPanel: {cameraPanel != null}, previewPanel: {previewPanel != null}");
+            
             if (cameraPanel != null)
+            {
                 cameraPanel.SetActive(false);
+                Debug.Log("Camera panel hidden");
+            }
             
             if (previewPanel != null)
             {
                 previewPanel.SetActive(true);
+                Debug.Log("Preview panel shown");
                 
-                if (previewImage != null)
+                if (previewImage != null && capturedPhoto != null)
+                {
                     previewImage.texture = capturedPhoto;
+                    Debug.Log($"Preview image set with texture: {capturedPhoto.width}x{capturedPhoto.height}");
+                }
+                else
+                {
+                    Debug.LogError($"previewImage: {previewImage != null}, capturedPhoto: {capturedPhoto != null}");
+                }
                 
                 // Clear inputs
                 if (titleInput != null)
@@ -223,10 +318,18 @@ namespace PokeClone.UI
                 if (descriptionInput != null)
                     descriptionInput.text = "";
             }
+            else
+            {
+                Debug.LogError("Preview panel is null!");
+                ShowError("Preview panel not found");
+            }
             
             // Stop camera to save battery
             if (webCamTexture != null)
+            {
                 webCamTexture.Stop();
+                Debug.Log("Camera stopped");
+            }
         }
 
         private void OnRetakeClicked()
